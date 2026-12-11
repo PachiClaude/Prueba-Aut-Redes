@@ -11,7 +11,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {Astronauta, Cara, Gesto} from './Astronauta';
+import {Astronauta, Cara, POSE_BASE, Pose} from './Astronauta';
+import {ESCENAS} from './Fondos';
 
 const AMARILLO = '#FFD500';
 const FUENTE = 'Inter, "Inter Display", sans-serif';
@@ -24,12 +25,19 @@ export type Dato = {
   unidad?: string;
   texto?: string;
   sub?: string;
+  en?: number; // segundos desde el inicio de la escena en que aparece
+  hasta?: number; // segundos en que desaparece
+  golpe?: number; // segundos (desde que aparece) en que se tacha
+  arriba?: number; // posición vertical de la cifra
+  anillo?: boolean; // cronómetro circular alrededor de la cifra
 };
 export type Escena = {
   start: number;
   end: number;
   dato?: Dato;
-  personaje?: {cara: Cara; pos: 'izquierda' | 'derecha' | 'centro'; gesto?: Gesto};
+  personaje?: {cara: Cara; pos: 'izquierda' | 'derecha' | 'centro'};
+  fondo?: string;
+  marcas?: Record<string, number[]>;
 };
 export type Plano = {src: string; start: number; end: number};
 export type ReelProps = {
@@ -53,8 +61,22 @@ const NumeroGrande: React.FC<{dato: Dato; f: number}> = ({dato, f}) => {
     interpolate(f, [0, 22], [0, dato.valor ?? 0], {extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)}),
   );
   const unidad = spring({frame: f - 8, fps, config: {damping: 15}});
+  const top = dato.arriba ?? 560;
+  const anillo = interpolate(f, [4, 70], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
-    <div style={{position: 'absolute', top: 560, width: '100%', textAlign: 'center', perspective: 900}}>
+    <div style={{position: 'absolute', top, width: '100%', textAlign: 'center', perspective: 900}}>
+      {dato.anillo ? (
+        <svg width={1080} height={600} style={{position: 'absolute', left: 0, top: -170, opacity: ent}}>
+          <circle cx={540} cy={300} r={250} fill="rgba(5,8,25,0.55)" stroke="rgba(255,255,255,0.18)" strokeWidth={16} />
+          <circle cx={540} cy={300} r={250} fill="none" stroke={AMARILLO} strokeWidth={16} strokeLinecap="round"
+            strokeDasharray={`${2 * Math.PI * 250 * anillo} ${2 * Math.PI * 250}`} transform="rotate(-90 540 300)" />
+          {Array.from({length: 20}).map((_, i) => {
+            const a = (i / 20) * Math.PI * 2 - Math.PI / 2;
+            return <line key={i} x1={540 + Math.cos(a) * 222} y1={300 + Math.sin(a) * 222} x2={540 + Math.cos(a) * 234} y2={300 + Math.sin(a) * 234}
+              stroke="white" strokeWidth={5} opacity={i / 20 <= anillo ? 1 : 0.3} />;
+          })}
+        </svg>
+      ) : null}
       <div
         style={{
           fontFamily: FUENTE,
@@ -158,8 +180,9 @@ const Etiqueta: React.FC<{dato: Dato; f: number}> = ({dato, f}) => {
 const Tachado: React.FC<{dato: Dato; f: number}> = ({dato, f}) => {
   const {fps} = useVideoConfig();
   const s = spring({frame: f, fps, config: {damping: 12}});
-  const raya = interpolate(f, [22, 32], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const temblor = f > 32 && f < 42 ? Math.sin(f * 2.5) * 10 : 0;
+  const g = Math.round((dato.golpe ?? 0.75) * 30);
+  const raya = interpolate(f, [g, g + 8], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const temblor = f > g + 8 && f < g + 18 ? Math.sin(f * 2.5) * 10 : 0;
   return (
     <div style={{position: 'absolute', top: 640, width: '100%', textAlign: 'center', transform: `translateX(${temblor}px)`}}>
       <div style={{display: 'inline-block', position: 'relative', transform: `scale(${s})`}}>
@@ -273,7 +296,24 @@ const Subtitulos: React.FC<{palabras: Palabra[]}> = ({palabras}) => {
 
 // ---------- Composición ----------
 
-const POS = {izquierda: 230, derecha: 850, centro: 540};
+const norm = (w: string) => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+const poseEn = (escenas: Escena[], i: number, f: number, fps: number): Pose => {
+  const e = escenas[i];
+  const dur = Math.round((e.end - e.start) * fps);
+  const anim = e.fondo ? ESCENAS[e.fondo] : undefined;
+  if (!anim) {
+    const x = {izquierda: 230, derecha: 850, centro: 540}[e.personaje?.pos ?? 'izquierda'];
+    return {...POSE_BASE, x, cara: e.personaje?.cara ?? 'neutral', mirando: x > 540 ? -1 : 1};
+  }
+  const m = (w: string, n = 0) => {
+    const l = e.marcas?.[norm(w)];
+    return l && l.length ? Math.round(l[Math.min(n, l.length - 1)] * fps) : 0;
+  };
+  return {...POSE_BASE, ...anim.astro({f, dur, m})};
+};
+
+const NUM: (keyof Pose)[] = ['x', 'y', 'rot', 'escala', 'brazoD', 'brazoI', 'cabeza', 'miradaX', 'miradaY', 'sentado', 'jet'];
 
 export const Reel: React.FC<ReelProps> = ({carpeta, planos, escenas, palabras, envolvente, handle}) => {
   const frame = useCurrentFrame();
@@ -281,17 +321,35 @@ export const Reel: React.FC<ReelProps> = ({carpeta, planos, escenas, palabras, e
   const t = frame / fps;
   const idx = Math.max(0, escenas.findIndex((e) => t >= e.start && t < e.end));
   const esc = escenas[idx];
-  const prev = escenas[Math.max(0, idx - 1)];
-  const fEsc = frame - Math.round(esc.start * fps);
-  // Personaje: se desplaza a su nueva posición al cambiar de escena
-  const xA = POS[prev.personaje?.pos ?? 'izquierda'];
-  const xB = POS[esc.personaje?.pos ?? 'izquierda'];
-  const viaje = idx === 0 ? 1 : spring({frame: fEsc, fps, config: {damping: 16}});
-  const x = interpolate(viaje, [0, 1], [xA, xB]);
-  const flota = Math.sin(frame / 14) * 14;
-  const entrada = spring({frame, fps, config: {damping: 14}});
+  const ini = Math.round(esc.start * fps);
+  const dur = Math.round((esc.end - esc.start) * fps);
+  const fEsc = frame - ini;
   const habla = envolvente[Math.min(frame, envolvente.length - 1)] ?? 0;
-  const mirando = x > 540 ? -1 : 1;
+
+  // Pose del astronauta, enlazada suavemente con la de la escena anterior
+  let pose = poseEn(escenas, idx, fEsc, fps);
+  if (idx > 0 && fEsc < 14) {
+    const p0 = escenas[idx - 1];
+    const prev = poseEn(escenas, idx - 1, Math.round((p0.end - p0.start) * fps) - 1, fps);
+    const k = interpolate(fEsc, [0, 14], [0, 1], {easing: Easing.inOut(Easing.cubic), extrapolateRight: 'clamp'});
+    const mezcla: Pose = {...(k < 0.5 ? prev : pose)};
+    NUM.forEach((c) => {
+      (mezcla[c] as number) = interpolate(k, [0, 1], [prev[c] as number, pose[c] as number]);
+    });
+    pose = mezcla;
+  }
+  const quieto = Number.isNaN(pose.paso) && pose.sentado < 0.5 ? 1 : 0;
+  const flota = Math.sin(frame / 14) * 12 * quieto;
+  const entrada = interpolate(spring({frame, fps, config: {damping: 14}}), [0, 1], [600, 0]);
+
+  const dato = esc.dato;
+  const fDato = fEsc - Math.round((dato?.en ?? 0) * fps);
+  const fuera = dato?.hasta !== undefined ? interpolate(fEsc, [dato.hasta * fps, dato.hasta * fps + 8], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}) : 1;
+  const Anim = esc.fondo ? ESCENAS[esc.fondo] : undefined;
+  const m = (w: string, n = 0) => {
+    const l = esc.marcas?.[norm(w)];
+    return l && l.length ? Math.round(l[Math.min(n, l.length - 1)] * fps) : 0;
+  };
 
   return (
     <AbsoluteFill style={{backgroundColor: 'black'}}>
@@ -300,29 +358,33 @@ export const Reel: React.FC<ReelProps> = ({carpeta, planos, escenas, palabras, e
           <OffthreadVideo src={staticFile(`${carpeta}/${p.src}`)} muted />
         </Sequence>
       ))}
-      {/* Destello suave en cada cambio de escena */}
-      <AbsoluteFill style={{background: 'white', opacity: interpolate(fEsc, [0, 6], [idx === 0 ? 0 : 0.35, 0], {extrapolateRight: 'clamp'})}} />
-      {esc.dato ? (
-        <Sequence key={`d${idx}`} from={Math.round(esc.start * fps)}>
-          <DatoEnPantalla dato={esc.dato} f={fEsc} handle={handle} />
+      {Anim ? (
+        <Sequence key={`f${idx}`} from={ini} durationInFrames={dur + 1}>
+          <AbsoluteFill style={{transform: `scale(${interpolate(fEsc, [0, 14], [1.06, 1], {extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)})})`}}>
+            <Anim.Fondo f={fEsc} dur={dur} m={m} />
+          </AbsoluteFill>
         </Sequence>
+      ) : null}
+      {/* Destello suave en cada cambio de escena */}
+      <AbsoluteFill style={{background: 'white', opacity: interpolate(fEsc, [0, 6], [idx === 0 ? 0 : 0.3, 0], {extrapolateRight: 'clamp'})}} />
+      {dato && fDato >= 0 && fuera > 0 ? (
+        <AbsoluteFill style={{opacity: fuera}}>
+          <DatoEnPantalla dato={dato} f={fDato} handle={handle} />
+        </AbsoluteFill>
       ) : null}
       <Subtitulos palabras={palabras} />
       <div
         style={{
           position: 'absolute',
-          left: x - 180,
-          top: 1440 + flota + interpolate(entrada, [0, 1], [600, 0]),
-          transform: `rotate(${Math.sin(frame / 20) * 4 + (viaje < 1 ? (xB - xA) * 0.02 * (1 - viaje) : 0)}deg) scale(1.0)`,
+          left: pose.x - 180,
+          top: pose.y - 250 + flota + entrada,
+          width: 360,
+          height: 480,
+          transformOrigin: '180px 250px',
+          transform: `rotate(${pose.rot + Math.sin(frame / 20) * 3 * quieto}deg) scale(${pose.escala})`,
         }}
       >
-        <Astronauta
-          cara={esc.personaje?.cara ?? 'neutral'}
-          gesto={esc.personaje?.gesto ?? 'ninguno'}
-          habla={habla}
-          mirando={mirando as 1 | -1}
-          frameEscena={fEsc}
-        />
+        <Astronauta pose={pose} habla={habla} />
       </div>
       <Audio src={staticFile(`${carpeta}/mezcla.wav`)} />
     </AbsoluteFill>

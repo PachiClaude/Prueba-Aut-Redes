@@ -7,7 +7,9 @@ VOZ_DIR contiene voz.wav, palabras.json y escenas.json (de voz_omnivoice.py).
 """
 import json
 import os
+import unicodedata
 import shutil
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -39,6 +41,34 @@ def envolvente(voice, total):
     return [round(float(x), 3) for x in env]
 
 
+def norm(w):
+    w = unicodedata.normalize("NFD", w)
+    w = "".join(ch for ch in w if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^a-z0-9]", "", w.lower())
+
+
+def marcas_escena(words, a, b):
+    out = {}
+    for w in words:
+        if a - 0.05 <= w["start"] < b:
+            out.setdefault(norm(w["text"]), []).append(round(w["start"] - a, 3))
+    return out
+
+
+def resolver_dato(dato, marcas):
+    """Convierte palabras clave del dato (en/hasta/golpe) en segundos dentro de la escena."""
+    if not dato:
+        return dato
+    d = dict(dato)
+    t = lambda w: marcas.get(norm(w), [0])[0]  # noqa: E731
+    for k in ("en", "hasta"):
+        if isinstance(d.get(k), str):
+            d[k] = max(0.0, t(d[k]) - 0.1)
+    if isinstance(d.get("golpe"), str):
+        d["golpe"] = max(0.0, t(d["golpe"]) - 0.1 - d.get("en", 0))
+    return d
+
+
 def main():
     spec_path = Path(sys.argv[1])
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
@@ -50,6 +80,8 @@ def main():
     total = len(voice) / audio.SR + 1.2
     bounds = [0.0] + [max(0.0, s - 0.1) for s in starts[1:]] + [total]
 
+    if not (REM / "public" / "sprites" / "luna.webm").exists():
+        subprocess.run([sys.executable, str(ROOT / "fabrica" / "sprites.py"), str(REM / "public" / "sprites")], check=True)
     pub = REM / "public" / vid
     if pub.exists():
         shutil.rmtree(pub)
@@ -58,6 +90,11 @@ def main():
     planos, escenas, j = [], [], 0
     for i, s in enumerate(spec["scenes"]):
         a, b = bounds[i], bounds[i + 1]
+        marcas = marcas_escena(words, a, b)
+        escenas.append({"start": a, "end": b, "dato": resolver_dato(s.get("dato"), marcas),
+                        "personaje": s.get("personaje"), "fondo": s.get("fondo"), "marcas": marcas})
+        if s.get("fondo"):
+            continue  # fondo animado en Remotion (Fondos.tsx), sin planos pregenerados
         shots = s.get("shots") or [{"r3d": "gas_giant"}]
         d = (b - a) / len(shots)
         for k, v in enumerate(shots):
@@ -65,7 +102,6 @@ def main():
             render3d.render(v["r3d"], d + 0.2, pub / name, seed=j + 1)
             planos.append({"src": name, "start": a + k * d, "end": a + (k + 1) * d})
             j += 1
-        escenas.append({"start": a, "end": b, "dato": s.get("dato"), "personaje": s.get("personaje")})
 
     cues = [(bounds[i], s["sfx"]) for i, s in enumerate(spec["scenes"]) if s.get("sfx")]
     cues.append((bounds[-2], "chime"))
@@ -77,6 +113,9 @@ def main():
     props = {"carpeta": vid, "planos": planos, "escenas": escenas, "palabras": words,
              "envolvente": envolvente(voice, total), "handle": spec.get("handle", ""), "duracion": total}
     (pub / "props.json").write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
+    if os.environ.get("NO_RENDER"):
+        print(pub / "props.json")
+        return
     out = ROOT / "salida" / f"{vid}.mp4"
     out.parent.mkdir(exist_ok=True)
     subprocess.run(["npx", "remotion", "render", "src/index.ts", "Reel", str(out),
