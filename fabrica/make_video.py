@@ -20,6 +20,8 @@ from pathlib import Path
 
 import edge_tts
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 W, H, FPS = 1080, 1920, 30
 FONT = "Inter ExtraBold"
 YELLOW = "&H0000D5FF&"  # BGR de #FFD500
@@ -54,8 +56,8 @@ def nasa_image(nasa_id):
     return fetch(pick.replace("http://", "https://").replace(" ", "%20"), dest)
 
 
-async def tts(text, voice, rate, out_mp3):
-    com = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary",
+async def tts(text, voice, rate, out_mp3, pitch="+0Hz"):
+    com = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, boundary="WordBoundary",
                                proxy=os.environ.get("HTTPS_PROXY"))
     words = []
     with open(out_mp3, "wb") as f:
@@ -116,20 +118,39 @@ def build_ass(words, path, total):
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def scene_clip(img, dur, idx, out):
-    # Escala la imagen para cubrir 9:16 con margen y la desplaza lentamente.
+def scene_clip(img, dur, idx, out, fast=True):
+    # Escala la imagen para cubrir 9:16 con margen y la desplaza.
     frames = int(round(dur * FPS))
-    sh_h = int(H * 1.12)
+    k = 1.2 if fast else 1.12
+    amp = 1.0 if fast else 0.6
     direction = 1 if idx % 2 == 0 else -1
-    x_expr = (f"(iw-{W})/2+{direction}*(iw-{W})/2*0.6*(t/{dur:.3f}-0.5)")
-    vf = (f"scale=-2:{sh_h},scale='max(iw,{W}*1.12)':-2,"
-          f"crop={W}:{H}:'{x_expr}':'(ih-{H})/2+{-direction}*(ih-{H})/2*0.8*(t/{dur:.3f}-0.5)',"
+    x_expr = f"(iw-{W})/2+{direction}*(iw-{W})/2*{amp}*(t/{dur:.3f}-0.5)"
+    y_expr = f"(ih-{H})/2+{-direction}*(ih-{H})/2*0.8*(t/{dur:.3f}-0.5)"
+    vf = (f"scale=-2:{int(H * k)},scale='max(iw,{W}*{k})':-2,"
+          f"crop={W}:{H}:'{x_expr}':'{y_expr}',"
           f"eq=brightness=-0.04:saturation=1.15,vignette=PI/5,fps={FPS},format=yuv420p")
     sh(["ffmpeg", "-y", "-loop", "1", "-i", str(img), "-t", f"{dur:.3f}", "-vf", vf,
         "-frames:v", str(frames), "-c:v", "libx264", "-preset", "medium", "-crf", "18", str(out)])
 
 
+def render_visual(v, dur, idx, out):
+    """v: {"nasa_id"} | {"image"} | {"anim": road|warp|meteors} | {"overlay": nasa_id}"""
+    import anim
+    if "anim" in v:
+        anim.render(v["anim"], dur, out, seed=idx + 1)
+    elif "overlay" in v:
+        anim.render("overlay", dur, out, seed=idx + 1, bg=nasa_image(v["overlay"]))
+    else:
+        img = nasa_image(v["nasa_id"]) if "nasa_id" in v else ROOT / v["image"]
+        scene_clip(img, dur, idx, out)
+
+
+TRANSITIONS = ["fade", "smoothup", "fade", "circleopen", "fade", "smoothleft"]
+XF = 0.3
+
+
 def main():
+    import audio
     spec_path = Path(sys.argv[1])
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT.parent / "salida"
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
@@ -139,32 +160,51 @@ def main():
 
     text = " ".join(s["text"] for s in spec["scenes"])
     voice_mp3 = work / "voz.mp3"
-    words = asyncio.run(tts(text, spec.get("voice", "es-ES-AlvaroNeural"),
-                            spec.get("rate", "-5%"), voice_mp3))
-    total = duration(voice_mp3) + 0.8
+    words = asyncio.run(tts(text, spec.get("voice", "es-ES-XimenaNeural"),
+                            spec.get("rate", "+6%"), voice_mp3, spec.get("pitch", "+0Hz")))
+    total = duration(voice_mp3) + 1.2
 
     # Tiempos de cada escena segun las palabras de su texto.
     bounds, wi = [], 0
     for s in spec["scenes"]:
-        bounds.append(words[min(wi, len(words) - 1)]["start"] if bounds else 0.0)
+        bounds.append(words[min(wi, len(words) - 1)]["start"] - 0.1 if bounds else 0.0)
         wi += count_words(s["text"])
     bounds.append(total)
 
-    clips = []
+    # Cada escena puede tener varios planos ("shots") para dar mas ritmo.
+    shots, cues = [], []
     for i, s in enumerate(spec["scenes"]):
-        img = nasa_image(s["nasa_id"]) if "nasa_id" in s else ROOT / s["image"]
-        clip = work / f"escena{i:02d}.mp4"
-        scene_clip(img, bounds[i + 1] - bounds[i], i, clip)
+        vis = s.get("shots") or [s]
+        d = (bounds[i + 1] - bounds[i]) / len(vis)
+        for k, v in enumerate(vis):
+            shots.append((v, d))
+        if s.get("sfx"):
+            cues.append((bounds[i], s["sfx"]))
+    clips = []
+    for j, (v, d) in enumerate(shots):
+        clip = work / f"plano{j:02d}.mp4"
+        render_visual(v, d + (XF if j < len(shots) - 1 else 0), j, clip)
         clips.append(clip)
-    (work / "lista.txt").write_text("".join(f"file '{c.name}'\n" for c in clips))
-    sh(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(work / "lista.txt"),
-        "-c", "copy", str(work / "visual.mp4")])
 
+    # Encadena los planos con transiciones cortas.
+    inputs, filt, last, acc = [], [], "0:v", 0.0
+    for j, c in enumerate(clips):
+        inputs += ["-i", str(c)]
+    for j in range(1, len(clips)):
+        acc += shots[j - 1][1]
+        tr = TRANSITIONS[j % len(TRANSITIONS)]
+        filt.append(f"[{last}][{j}:v]xfade=transition={tr}:duration={XF}:offset={acc:.3f}[x{j}]")
+        last = f"x{j}"
+    sh(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filt), "-map", f"[{last}]",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", str(work / "visual.mp4")])
+
+    audio.mix(voice_mp3, total, cues, work / "mezcla.wav")
     build_ass(words, work / "subs.ass", total)
     final = out_dir / f"{vid}.mp4"
-    sh(["ffmpeg", "-y", "-i", str(work / "visual.mp4"), "-i", str(voice_mp3),
+    sh(["ffmpeg", "-y", "-i", str(work / "visual.mp4"), "-i", str(work / "mezcla.wav"),
         "-vf", f"ass={work / 'subs.ass'}", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-        "-c:a", "aac", "-b:a", "160k", "-af", "apad", "-t", f"{total:.3f}",
+        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "44100",
+        "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}",
         "-movflags", "+faststart", str(final)])
 
     desc = spec.get("caption", "") + "\n\n" + " ".join(spec.get("hashtags", []))
