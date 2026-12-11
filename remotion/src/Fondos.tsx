@@ -585,7 +585,7 @@ const Bala: React.FC<Ctx> = (c) => {
           <rect x={-14} y={-3} width={24} height={62} rx={4} fill="#8a6420" />
         </g>
       </svg>
-      <Texto x={bx + 90} y={928} t="BALA" s={40} />
+      <Texto x={bx + 90} y={1064} t="BALA" s={40} />
       <Meteoros
         id="bl"
         lista={lluvia(c.f, pasadas, () => ({x: -500, y: 1330, ang: 0, vel: 270, len: 700, vida: 8, w: 16, col: '#ff8a2a'}))}

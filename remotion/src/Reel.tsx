@@ -267,7 +267,7 @@ const Subtitulos: React.FC<{palabras: Palabra[]}> = ({palabras}) => {
       cur = [];
     }
   });
-  const g = grupos.find((gr, i) => t >= gr[0].start && t < (grupos[i + 1]?.[0].start ?? gr[gr.length - 1].end + 0.6));
+  const g = grupos.find((gr, i) => t >= gr[0].start && t < Math.min(grupos[i + 1]?.[0].start ?? Infinity, gr[gr.length - 1].end + 0.6));
   if (!g) return null;
   const desde = Math.round(g[0].start * fps);
   const pop = spring({frame: frame - desde, fps, config: {damping: 14, mass: 0.5}});

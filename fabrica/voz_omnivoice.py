@@ -10,6 +10,7 @@ palabras con Whisper. Escribe salida_dir/voz.wav y salida_dir/palabras.json
 """
 import difflib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -32,7 +33,8 @@ def main():
     model = OmniVoice.from_pretrained("k2-fsa/OmniVoice", device_map="cpu", dtype=torch.float32)
     pieces, starts, t = [], [], 0.0
     for s in spec["scenes"]:
-        audio = model.generate(text=s["text"], ref_audio=ref_wav, ref_text=ref_text)[0]
+        audio = model.generate(text=s["text"], ref_audio=ref_wav, ref_text=ref_text,
+                               language=os.environ.get("VOZ_LANG", "es"))[0]
         audio = audio.cpu().numpy() if hasattr(audio, "cpu") else np.asarray(audio)
         audio = audio.squeeze().astype(np.float32)
         starts.append(t)

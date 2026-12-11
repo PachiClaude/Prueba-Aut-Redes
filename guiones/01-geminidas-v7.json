@@ -1,0 +1,108 @@
+{
+  "id": "01-geminidas-v7",
+  "voice_engine": "omnivoice",
+  "handle": "@orbita.curiosa0",
+  "publicar": "2026-12-13",
+  "scenes": [
+    {
+      "text": "¿Qué pasaría si esta noche miraras al cielo… y vieras caer más de cien estrellas fugaces en una hora?",
+      "dato": {
+        "tipo": "numero",
+        "valor": 100,
+        "prefijo": "+",
+        "unidad": "POR HORA",
+        "en": "cien"
+      },
+      "fondo": "lluvia"
+    },
+    {
+      "text": "Pues este fin de semana… puede pasar. Son las Gemínidas. La lluvia de estrellas más intensa del año.",
+      "dato": {
+        "tipo": "etiqueta",
+        "texto": "13-14 DIC",
+        "sub": "GEMÍNIDAS",
+        "en": "fin"
+      },
+      "fondo": "geminis"
+    },
+    {
+      "text": "Primero, lo raro. Casi todas las lluvias de estrellas vienen de cometas. Esta… no.",
+      "dato": {
+        "tipo": "tachado",
+        "texto": "COMETA",
+        "en": "cometas",
+        "golpe": "no"
+      },
+      "fondo": "cometa"
+    },
+    {
+      "text": "Viene de un asteroide… Faetón, que va dejando un rastro de polvo alrededor del Sol.",
+      "dato": {
+        "tipo": "numero",
+        "valor": 6,
+        "prefijo": "≈",
+        "unidad": "KM DE ANCHO",
+        "sub": "FAETÓN",
+        "arriba": 260,
+        "en": "asteroide",
+        "hasta": "rastro"
+      },
+      "sfx": "swell",
+      "fondo": "faeton"
+    },
+    {
+      "text": "Cada año, la Tierra atraviesa ese rastro. Y cada grano, más pequeño que un guisante, entra en la atmósfera… a treinta y cinco kilómetros por segundo.",
+      "dato": {
+        "tipo": "numero",
+        "valor": 35,
+        "unidad": "KM/S",
+        "en": "treinta"
+      },
+      "fondo": "tierra"
+    },
+    {
+      "text": "Eso es… ¡más de treinta veces más rápido que una bala!",
+      "dato": {
+        "tipo": "numero",
+        "valor": 30,
+        "prefijo": "x",
+        "unidad": "UNA BALA",
+        "en": "treinta"
+      },
+      "fondo": "bala"
+    },
+    {
+      "text": "Así que busca un sitio oscuro, deja que tus ojos se acostumbren veinte minutos… y mira hacia arriba después de medianoche.",
+      "dato": {
+        "tipo": "numero",
+        "valor": 20,
+        "unidad": "MINUTOS",
+        "anillo": true,
+        "en": "veinte"
+      },
+      "fondo": "noche"
+    },
+    {
+      "text": "¡Síguenos para más viajes por el universo!",
+      "dato": {
+        "tipo": "siguenos"
+      },
+      "fondo": "despedida"
+    }
+  ],
+  "caption": "Este fin de semana llueven estrellas 🌠 La noche del 13 al 14 de diciembre llegan las Gemínidas: más de 100 estrellas fugaces por hora con cielo perfecto. ¿Vas a salir a verlas? Cuéntanos desde dónde 👇",
+  "hashtags": [
+    "#geminidas",
+    "#lluviadeestrellas",
+    "#astronomia",
+    "#espacio",
+    "#universo",
+    "#curiosidades",
+    "#ciencia",
+    "#estrellasfugaces"
+  ],
+  "credits": "Animaciones y música: originales de Órbita Curiosa.",
+  "fuentes": [
+    "https://wwwhatsnew.com/2026/12/05/geminidas-2026-cuando-ver-espana-lluvia-estrellas/"
+  ]
+}
