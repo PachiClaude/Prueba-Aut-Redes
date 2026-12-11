@@ -127,6 +127,24 @@ def sfx(kind, seed=0):
         y = lowpass(rng.standard_normal(len(t)), 200 + 5000 * env) * env * 2
         y += np.sin(2 * np.pi * np.cumsum(200 + 600 * env) / SR) * env * 0.3
         return y
+    if kind == "swell":  # barrido suave tipo platillo invertido
+        d = 1.8
+        t = _t(d)
+        env = (t / d) ** 3
+        y = lowpass(rng.standard_normal(len(t)), 800 + 7000 * env) * env
+        y[-int(0.05 * SR):] *= np.linspace(1, 0, int(0.05 * SR))
+        return reverb(y, 2.0, 1.2, seed, 0.4)
+    if kind == "chime":  # campanita brillante para el cierre
+        d = 3.0
+        t = _t(d)
+        y = np.zeros_like(t)
+        for k, n in enumerate(["E6", "B6", "E7"]):
+            f = note(n)
+            st = k * 0.09
+            tt = np.clip(t - st, 0, None)
+            mod = np.sin(2 * np.pi * f * 3.5 * tt) * 2.0 * np.exp(-tt * 3)
+            y += np.sin(2 * np.pi * f * tt + mod) * np.exp(-tt * 2.2) * (t >= st)
+        return reverb(y / 3, 3.0, 2.2, seed, 0.5)
     raise ValueError(kind)
 
 
@@ -160,7 +178,7 @@ def mix(voice_path, total, cues, out_path, seed=0):
     for at, kind in cues:
         s = sfx(kind, seed)
         s = s / (np.abs(s).max() + 1e-9)
-        start = int(max(0, at - (len(s) / SR if kind == "riser" else 0)) * SR)
+        start = int(max(0, at - (len(s) / SR if kind in ("riser", "swell") else 0)) * SR)
         end = min(n, start + len(s))
         fx[start:end] += s[: end - start] * 0.35
     out = voice * 1.0 + m + fx

@@ -87,7 +87,7 @@ def ass_time(t):
     return f"{int(h)}:{int(m):02d}:{s:05.2f}"
 
 
-def build_ass(words, path, total):
+def build_ass(words, path, total, end_card=None):
     # Grupos de hasta 3 palabras; se corta tambien en pausas largas.
     chunks, cur = [], []
     for i, w in enumerate(words):
@@ -103,6 +103,8 @@ def build_ass(words, path, total):
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
         "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         f"Style: K,{FONT},84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,6,3,2,80,80,560,1",
+        f"Style: End,{FONT},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,6,3,8,60,60,330,1",
+        f"Style: Handle,{FONT},70,&H0000D5FF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,5,3,8,60,60,460,1",
         "", "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
@@ -115,6 +117,11 @@ def build_ass(words, path, total):
             for k, x in enumerate(ch):
                 parts.append(f"{{\\c{YELLOW}}}{x['text']}{{\\c&H00FFFFFF&}}" if k == wi else x["text"])
             lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},K,,0,0,0,,{' '.join(parts)}")
+    if end_card and end_card[1]:
+        st = ass_time(end_card[0])
+        en = ass_time(total)
+        lines.append(f"Dialogue: 1,{st},{en},End,,0,0,0,,{{\\fad(200,0)\\t(0,250,\\fscx115\\fscy115)\\t(250,450,\\fscx100\\fscy100)}}SÍGUENOS")
+        lines.append(f"Dialogue: 1,{st},{en},Handle,,0,0,0,,{{\\fad(300,0)}}{end_card[1]}")
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -136,7 +143,10 @@ def scene_clip(img, dur, idx, out, fast=True):
 def render_visual(v, dur, idx, out):
     """v: {"nasa_id"} | {"image"} | {"anim": road|warp|meteors} | {"overlay": nasa_id}"""
     import anim
-    if "anim" in v:
+    import render3d
+    if "r3d" in v:
+        render3d.render(v["r3d"], dur, out, seed=idx + 1)
+    elif "anim" in v:
         anim.render(v["anim"], dur, out, seed=idx + 1)
     elif "overlay" in v:
         anim.render("overlay", dur, out, seed=idx + 1, bg=nasa_image(v["overlay"]))
@@ -160,9 +170,17 @@ def main():
 
     text = " ".join(s["text"] for s in spec["scenes"])
     voice_mp3 = work / "voz.mp3"
-    words = asyncio.run(tts(text, spec.get("voice", "es-ES-XimenaNeural"),
-                            spec.get("rate", "+6%"), voice_mp3, spec.get("pitch", "+0Hz")))
+    words = asyncio.run(tts(text, spec.get("voice", "es-ES-AlvaroNeural"),
+                            spec.get("rate", "+4%"), voice_mp3, spec.get("pitch", "+0Hz")))
     total = duration(voice_mp3) + 1.2
+    # Usa la ortografia del guion en los subtitulos (la voz a veces devuelve palabras mal escritas).
+    import difflib
+    script_words = re.findall(r"[\wáéíóúüñÁÉÍÓÚÜÑ]+", text)
+    sm = difflib.SequenceMatcher(a=[w["text"].lower() for w in words], b=[x.lower() for x in script_words], autojunk=False)
+    for op, a0, a1, b0, b1 in sm.get_opcodes():
+        if op in ("equal", "replace") and a1 - a0 == b1 - b0:
+            for k in range(a1 - a0):
+                words[a0 + k]["text"] = script_words[b0 + k]
 
     # Tiempos de cada escena segun las palabras de su texto.
     bounds, wi = [], 0
@@ -199,7 +217,7 @@ def main():
         "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", str(work / "visual.mp4")])
 
     audio.mix(voice_mp3, total, cues, work / "mezcla.wav")
-    build_ass(words, work / "subs.ass", total)
+    build_ass(words, work / "subs.ass", total, end_card=(bounds[-2], spec.get("handle")))
     final = out_dir / f"{vid}.mp4"
     sh(["ffmpeg", "-y", "-i", str(work / "visual.mp4"), "-i", str(work / "mezcla.wav"),
         "-vf", f"ass={work / 'subs.ass'}", "-c:v", "libx264", "-preset", "medium", "-crf", "20",

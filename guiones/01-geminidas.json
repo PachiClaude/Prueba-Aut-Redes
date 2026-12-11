@@ -1,20 +1,19 @@
 {
   "id": "01-geminidas",
-  "voice": "es-ES-XimenaNeural",
-  "rate": "+6%",
+  "voice": "es-ES-AlvaroNeural",
+  "rate": "+4%",
   "publicar": "2026-12-13",
   "scenes": [
     {
       "text": "Este fin de semana el cielo va a llover estrellas... y casi nadie lo sabe.",
       "shots": [
         {
-          "anim": "road"
+          "r3d": "earth_meteors"
         },
         {
           "overlay": "NHQ202108110001"
         }
-      ],
-      "sfx": "boom"
+      ]
     },
     {
       "text": "La noche del sábado al domingo llegan las Gemínidas, la lluvia de estrellas más intensa del año.",
@@ -25,8 +24,7 @@
         {
           "overlay": "NHQ202108100009"
         }
-      ],
-      "sfx": "whoosh"
+      ]
     },
     {
       "text": "En su mejor momento, y con un cielo perfecto, pueden verse más de cien estrellas fugaces por hora.",
@@ -35,37 +33,35 @@
           "overlay": "NHQ202508030001"
         },
         {
-          "anim": "meteors"
+          "anim": "road"
         }
-      ],
-      "sfx": "shimmer"
+      ]
     },
     {
       "text": "Y no vienen de un cometa, como casi todas, sino de un asteroide: Faetón.",
       "shots": [
         {
-          "anim": "warp"
+          "r3d": "asteroid"
         },
         {
-          "nasa_id": "GSFC_20171208_Archive_e000893"
+          "r3d": "sun"
         }
       ],
-      "sfx": "whoosh"
+      "sfx": "swell"
     },
     {
       "text": "Cada una es un grano de polvo, como mucho del tamaño de un guisante, ardiendo a treinta y cinco kilómetros por segundo.",
       "shots": [
         {
-          "overlay": "iss073e0982823"
+          "r3d": "earth_meteors"
         },
         {
           "anim": "warp"
         }
-      ],
-      "sfx": "boom"
+      ]
     },
     {
-      "text": "Busca un sitio oscuro, deja que tus ojos se acostumben veinte minutos, y mira hacia arriba después de medianoche.",
+      "text": "Busca un sitio oscuro, deja que tus ojos se acostumbren veinte minutos, y mira hacia arriba después de medianoche.",
       "shots": [
         {
           "anim": "meteors"
@@ -79,10 +75,10 @@
       "text": "Síguenos para más viajes por el universo.",
       "shots": [
         {
-          "anim": "road"
+          "r3d": "gas_giant"
         }
       ],
-      "sfx": "shimmer"
+      "sfx": "chime"
     }
   ],
   "caption": "Este fin de semana llueven estrellas 🌠 La noche del 13 al 14 de diciembre llegan las Gemínidas, la lluvia de estrellas más intensa del año. ¿Vas a salir a verlas? Cuéntanos desde dónde 👇",
@@ -99,5 +95,7 @@
   "credits": "Fotos: NASA. Música y animaciones: originales de Órbita Curiosa.",
   "fuentes": [
     "https://wwwhatsnew.com/2026/12/05/geminidas-2026-cuando-ver-espana-lluvia-estrellas/"
-  ]
+  ],
+  "pitch": "-2Hz",
+  "handle": "@orbita.curiosa0"
 }
