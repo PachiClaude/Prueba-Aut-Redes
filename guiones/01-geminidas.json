@@ -1,0 +1,102 @@
+{
+  "id": "01-geminidas",
+  "voice": "es-ES-AlvaroNeural",
+  "rate": "+4%",
+  "publicar": "2026-12-13",
+  "scenes": [
+    {
+      "text": "Este fin de semana el cielo va a llover estrellas... y casi nadie lo sabe.",
+      "shots": [
+        {
+          "r3d": "earth_meteors"
+        },
+        {
+          "r3d": "meteors_3d"
+        }
+      ]
+    },
+    {
+      "text": "La noche del sábado al domingo llegan las Gemínidas, la lluvia de estrellas más intensa del año.",
+      "shots": [
+        {
+          "r3d": "earth_night"
+        },
+        {
+          "r3d": "moon"
+        }
+      ]
+    },
+    {
+      "text": "En su mejor momento, y con un cielo perfecto, pueden verse más de cien estrellas fugaces por hora.",
+      "shots": [
+        {
+          "r3d": "meteors_3d"
+        },
+        {
+          "r3d": "earth_meteors"
+        }
+      ]
+    },
+    {
+      "text": "Y no vienen de un cometa, como casi todas, sino de un asteroide: Faetón.",
+      "shots": [
+        {
+          "r3d": "sun"
+        },
+        {
+          "r3d": "asteroid"
+        }
+      ],
+      "sfx": "swell"
+    },
+    {
+      "text": "Cada una es un grano de polvo, como mucho del tamaño de un guisante, ardiendo a treinta y cinco kilómetros por segundo.",
+      "shots": [
+        {
+          "r3d": "earth_night"
+        },
+        {
+          "r3d": "meteors_3d"
+        }
+      ]
+    },
+    {
+      "text": "Busca un sitio oscuro, deja que tus ojos se acostumbren veinte minutos, y mira hacia arriba después de medianoche.",
+      "shots": [
+        {
+          "r3d": "moon"
+        },
+        {
+          "r3d": "earth_night"
+        }
+      ]
+    },
+    {
+      "text": "Síguenos para más viajes por el universo.",
+      "shots": [
+        {
+          "r3d": "gas_giant"
+        }
+      ],
+      "sfx": "chime"
+    }
+  ],
+  "caption": "Este fin de semana llueven estrellas 🌠 La noche del 13 al 14 de diciembre llegan las Gemínidas, la lluvia de estrellas más intensa del año. ¿Vas a salir a verlas? Cuéntanos desde dónde 👇",
+  "hashtags": [
+    "#geminidas",
+    "#lluviadeestrellas",
+    "#astronomia",
+    "#espacio",
+    "#universo",
+    "#curiosidades",
+    "#ciencia",
+    "#estrellasfugaces"
+  ],
+  "credits": "Animaciones y música: originales de Órbita Curiosa.",
+  "fuentes": [
+    "https://wwwhatsnew.com/2026/12/05/geminidas-2026-cuando-ver-espana-lluvia-estrellas/"
+  ],
+  "pitch": "-2Hz",
+  "handle": "@orbita.curiosa0",
+  "voice_engine": "omnivoice"
+}
