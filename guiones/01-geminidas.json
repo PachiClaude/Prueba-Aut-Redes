@@ -11,7 +11,7 @@
           "r3d": "earth_meteors"
         },
         {
-          "overlay": "NHQ202108110001"
+          "r3d": "meteors_3d"
         }
       ]
     },
@@ -19,10 +19,10 @@
       "text": "La noche del sábado al domingo llegan las Gemínidas, la lluvia de estrellas más intensa del año.",
       "shots": [
         {
-          "anim": "meteors"
+          "r3d": "earth_night"
         },
         {
-          "overlay": "NHQ202108100009"
+          "r3d": "moon"
         }
       ]
     },
@@ -30,10 +30,10 @@
       "text": "En su mejor momento, y con un cielo perfecto, pueden verse más de cien estrellas fugaces por hora.",
       "shots": [
         {
-          "overlay": "NHQ202508030001"
+          "r3d": "meteors_3d"
         },
         {
-          "anim": "road"
+          "r3d": "earth_meteors"
         }
       ]
     },
@@ -41,10 +41,10 @@
       "text": "Y no vienen de un cometa, como casi todas, sino de un asteroide: Faetón.",
       "shots": [
         {
-          "r3d": "asteroid"
+          "r3d": "sun"
         },
         {
-          "r3d": "sun"
+          "r3d": "asteroid"
         }
       ],
       "sfx": "swell"
@@ -53,10 +53,10 @@
       "text": "Cada una es un grano de polvo, como mucho del tamaño de un guisante, ardiendo a treinta y cinco kilómetros por segundo.",
       "shots": [
         {
-          "r3d": "earth_meteors"
+          "r3d": "earth_night"
         },
         {
-          "anim": "warp"
+          "r3d": "meteors_3d"
         }
       ]
     },
@@ -64,10 +64,10 @@
       "text": "Busca un sitio oscuro, deja que tus ojos se acostumbren veinte minutos, y mira hacia arriba después de medianoche.",
       "shots": [
         {
-          "anim": "meteors"
+          "r3d": "moon"
         },
         {
-          "overlay": "NHQ202108110003"
+          "r3d": "earth_night"
         }
       ]
     },
@@ -92,10 +92,11 @@
     "#ciencia",
     "#estrellasfugaces"
   ],
-  "credits": "Fotos: NASA. Música y animaciones: originales de Órbita Curiosa.",
+  "credits": "Animaciones y música: originales de Órbita Curiosa.",
   "fuentes": [
     "https://wwwhatsnew.com/2026/12/05/geminidas-2026-cuando-ver-espana-lluvia-estrellas/"
   ],
   "pitch": "-2Hz",
-  "handle": "@orbita.curiosa0"
+  "handle": "@orbita.curiosa0",
+  "voice_engine": "omnivoice"
 }

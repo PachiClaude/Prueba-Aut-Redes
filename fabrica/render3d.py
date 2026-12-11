@@ -229,6 +229,20 @@ def render(kind, dur, out, seed=1):
             draw_sphere(fr, W * 0.5, H * 1.08 + 120 * (1 - e), r, earth, rot=t * 0.05, tilt=-0.8,
                         light=(0.7, -0.6, 0.4), atmo=(0.25, 0.5, 1.0))
             streaks(fr, t, seed, rate=5, origin=(W * 0.3, H * 0.2), angle=math.radians(62), speed=650, length=150)
+        elif kind == "earth_night":
+            # Tierra a contraluz: media luna iluminada, atmosfera brillante y meteoros entrando.
+            stars.draw(fr, t, camx=-50 * e, camy=-20 * e)
+            draw_sphere(fr, W * 0.55 - 30 * e, H * 0.62, 330 + 60 * e, earth, rot=t * 0.04, tilt=-0.3,
+                        light=(0.9, -0.5, -0.15), atmo=(0.3, 0.55, 1.0))
+            streaks(fr, t, seed + 2, rate=6, origin=(W * 0.15, H * 0.05), angle=math.radians(55),
+                    speed=600, length=170)
+        elif kind == "meteors_3d":
+            # Lluvia de meteoros vista desde el espacio sobre el borde de la Tierra.
+            stars.draw(fr, t, camx=90 * e, camy=25 * e, streak=0.3)
+            draw_sphere(fr, W * 0.5 + 40 * e, H * 1.35 - 60 * e, 720, earth, rot=t * 0.03, tilt=-0.9,
+                        light=(-0.4, -0.9, 0.3), atmo=(0.3, 0.6, 1.0))
+            streaks(fr, t, seed + 4, rate=10, origin=(W * 0.75, H * 0.05), angle=math.radians(115),
+                    speed=750, length=190)
         elif kind == "gas_giant":
             stars.draw(fr, t, camx=-80 * e, camy=20 * e)
             draw_sphere(fr, W * 0.30 + 40 * e, H * 0.42, 150 - 20 * e, moon, rot=t * 0.1, tilt=0.1,

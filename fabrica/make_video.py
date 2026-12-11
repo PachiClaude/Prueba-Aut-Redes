@@ -169,25 +169,38 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
 
     text = " ".join(s["text"] for s in spec["scenes"])
-    voice_mp3 = work / "voz.mp3"
-    words = asyncio.run(tts(text, spec.get("voice", "es-ES-AlvaroNeural"),
-                            spec.get("rate", "+4%"), voice_mp3, spec.get("pitch", "+0Hz")))
-    total = duration(voice_mp3) + 1.2
-    # Usa la ortografia del guion en los subtitulos (la voz a veces devuelve palabras mal escritas).
-    import difflib
-    script_words = re.findall(r"[\wáéíóúüñÁÉÍÓÚÜÑ]+", text)
-    sm = difflib.SequenceMatcher(a=[w["text"].lower() for w in words], b=[x.lower() for x in script_words], autojunk=False)
-    for op, a0, a1, b0, b1 in sm.get_opcodes():
-        if op in ("equal", "replace") and a1 - a0 == b1 - b0:
-            for k in range(a1 - a0):
-                words[a0 + k]["text"] = script_words[b0 + k]
-
-    # Tiempos de cada escena segun las palabras de su texto.
-    bounds, wi = [], 0
-    for s in spec["scenes"]:
-        bounds.append(words[min(wi, len(words) - 1)]["start"] - 0.1 if bounds else 0.0)
-        wi += count_words(s["text"])
-    bounds.append(total)
+    if spec.get("voice_engine") == "omnivoice":
+        # Voz clonada: se genera con voz_omnivoice.py (entorno aparte, ver README).
+        vdir = Path(os.environ.get("VOZ_DIR", work / "voz_clonada"))
+        if not (vdir / "palabras.json").exists():
+            py = os.environ.get("OMNIVOICE_PY", "python3")
+            ref = os.environ["VOZ_REF"]
+            subprocess.run([py, "-W", "ignore", str(ROOT / "voz_omnivoice.py"), str(spec_path), ref,
+                            Path(ref).with_suffix(".txt").read_text(encoding="utf-8").strip(), str(vdir)], check=True)
+        voice_mp3 = vdir / "voz.wav"
+        words = json.loads((vdir / "palabras.json").read_text(encoding="utf-8"))
+        scene_starts = json.loads((vdir / "escenas.json").read_text(encoding="utf-8"))
+        total = duration(voice_mp3) + 1.2
+        bounds = [0.0] + [max(0.0, x - 0.1) for x in scene_starts[1:]] + [total]
+    else:
+        voice_mp3 = work / "voz.mp3"
+        words = asyncio.run(tts(text, spec.get("voice", "es-ES-AlvaroNeural"),
+                                spec.get("rate", "+4%"), voice_mp3, spec.get("pitch", "+0Hz")))
+        total = duration(voice_mp3) + 1.2
+        # Usa la ortografia del guion en los subtitulos (la voz a veces devuelve palabras mal escritas).
+        import difflib
+        script_words = re.findall(r"[\wáéíóúüñÁÉÍÓÚÜÑ]+", text)
+        sm = difflib.SequenceMatcher(a=[w["text"].lower() for w in words], b=[x.lower() for x in script_words], autojunk=False)
+        for op, a0, a1, b0, b1 in sm.get_opcodes():
+            if op in ("equal", "replace") and a1 - a0 == b1 - b0:
+                for k in range(a1 - a0):
+                    words[a0 + k]["text"] = script_words[b0 + k]
+        # Tiempos de cada escena segun las palabras de su texto.
+        bounds, wi = [], 0
+        for s in spec["scenes"]:
+            bounds.append(words[min(wi, len(words) - 1)]["start"] - 0.1 if bounds else 0.0)
+            wi += count_words(s["text"])
+        bounds.append(total)
 
     # Cada escena puede tener varios planos ("shots") para dar mas ritmo.
     shots, cues = [], []
